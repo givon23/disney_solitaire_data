@@ -1,0 +1,36 @@
+version: 2
+
+seeds:
+  - name: game_events
+    description: "Example game telemetry — 4 players, 8 days, 35 events"
+    columns:
+      - name: event_id
+        tests: [unique, not_null]
+      - name: player_id
+        tests: [not_null]
+      - name: event_name
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - session_start
+                  - session_end
+                  - level_start
+                  - level_complete
+                  - level_fail
+                  - booster_use
+
+  - name: installs
+    description: "Player install and attribution data — one row per player"
+    columns:
+      - name: install_id
+        tests: [unique, not_null]
+      - name: player_id
+        tests: [unique, not_null]
+
+  - name: levels
+    description: "Level reference — static metadata"
+    columns:
+      - name: level_id
+        tests: [unique, not_null]

@@ -1,0 +1,8 @@
+{
+  "recommendations": [
+    "altimate-ai.vscode-dbt-power-user",
+    "google.cloudcode",
+    "dorzey.vscode-sqlfluff",
+    "redhat.vscode-yaml"
+  ]
+}

@@ -1,0 +1,5 @@
+install_id,player_id,install_timestamp,install_date,platform,country,media_source,campaign,adset,device_model
+i_001,p_001,2024-01-10 09:12:00,2024-01-10,ios,US,Meta,disney_broad_jan,us_ios_interest,iPhone 14
+i_002,p_002,2024-01-11 14:33:00,2024-01-11,android,GB,Google,disney_search_jan,gb_android_brand,Pixel 7
+i_003,p_003,2024-01-12 19:05:00,2024-01-12,ios,DE,organic,,,iPhone 13
+i_004,p_004,2024-01-17 08:45:00,2024-01-17,android,US,Apple Search Ads,disney_asa_jan,us_exact,Samsung S23

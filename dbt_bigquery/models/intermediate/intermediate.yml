@@ -1,0 +1,12 @@
+version: 2
+
+models:
+  - name: int_players__attributes
+    description: >
+      Player attributes from installs joined with first-event date.
+      Input to dim_players.
+
+  - name: int_sessions__summary
+    description: >
+      Events rolled up to session grain.
+      Input to agg_player_daily_activity.
