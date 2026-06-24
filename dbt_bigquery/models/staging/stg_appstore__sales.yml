@@ -1,0 +1,45 @@
+version: 2
+
+models:
+  - name: stg_appstore__sales
+    description: >
+      Cleaned Apple App Store Connect daily sales reports sourced from `appstore_sales_raw`.
+      One row per SKU / report_date / country_code combination.
+      Rows with null report_date are filtered out.
+    columns:
+      - name: report_date
+        description: Date the sales report covers.
+        tests: [not_null]
+      - name: begin_date
+        description: Start of the reporting period (relevant for subscription renewals).
+      - name: end_date
+        description: End of the reporting period.
+      - name: provider
+        description: Distribution provider (typically 'APPLE').
+      - name: apple_identifier
+        description: Apple's numeric app identifier.
+      - name: sku
+        description: App or product SKU as defined in App Store Connect.
+        tests: [not_null]
+      - name: app_name
+        description: Display name of the app on the App Store.
+      - name: version
+        description: App version associated with the sale.
+      - name: product_type
+        description: Type of product, lowercased (e.g. free, paid, iap).
+      - name: category
+        description: App Store category, lowercased.
+      - name: units
+        description: Number of units sold or downloaded on this date.
+      - name: customer_price
+        description: Price paid by the customer in currency_of_proceeds.
+      - name: developer_proceeds_usd
+        description: Net proceeds to the developer in USD after Apple's commission.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: currency_of_proceeds
+        description: ISO 4217 currency code for customer_price, uppercased.
+      - name: country_code
+        description: Two-letter App Store storefront country code, uppercased.

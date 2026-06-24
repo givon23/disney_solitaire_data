@@ -1,0 +1,67 @@
+version: 2
+
+models:
+  - name: stg_players__installs
+    description: >
+      Cleaned AppsFlyer install and attribution data sourced from `appflyer_installs_raw`.
+      One row per install event. appsflyer_id is surfaced as install_id and
+      customer_user_id as player_id. media_source defaults to 'organic' when blank.
+    columns:
+      - name: install_id
+        description: Unique AppsFlyer identifier for the install event (sourced from appsflyer_id).
+        tests: [unique, not_null]
+      - name: player_id
+        description: Internal player identifier, mapped from AppsFlyer's customer_user_id.
+        tests: [not_null]
+      - name: install_timestamp
+        description: Timestamp when the app was first installed.
+      - name: install_date
+        description: Calendar date of the install, derived from install_timestamp.
+        tests: [not_null]
+      - name: event_time
+        description: Timestamp of the AppsFlyer attribution event (may differ from install_time for re-attributions).
+      - name: event_name
+        description: AppsFlyer event name (e.g. install, re-engagement).
+      - name: attributed_touch_type
+        description: Type of touch that drove the attribution (click, impression, or null for organic).
+      - name: attributed_touch_time
+        description: Timestamp of the ad touch that led to the install.
+      - name: media_source
+        description: Ad network or channel that drove the install. Defaults to 'organic' when blank.
+        tests: [not_null]
+      - name: channel
+        description: Sub-channel within the media source.
+      - name: campaign
+        description: Campaign name.
+      - name: campaign_id
+        description: Campaign identifier from the ad network.
+      - name: adset
+        description: Ad set name within the campaign.
+      - name: adset_id
+        description: Ad set identifier from the ad network.
+      - name: ad
+        description: Individual ad creative name.
+      - name: ad_id
+        description: Individual ad identifier from the ad network.
+      - name: country
+        description: Two-letter country code at time of install, uppercased (sourced from country_code).
+      - name: platform
+        description: Device platform, lowercased (ios, android).
+      - name: os_version
+        description: Operating system version as a string.
+      - name: device_type
+        description: Device category (phone, tablet).
+      - name: idfv
+        description: Apple Identifier for Vendor — stable per app/device pair.
+      - name: idfa
+        description: Apple Identifier for Advertisers — may be null if user opts out of tracking.
+      - name: app_version
+        description: Version of the game app at install time.
+      - name: sdk_version
+        description: AppsFlyer SDK version embedded in the app.
+      - name: cost_model
+        description: Cost model for the install (CPI, CPC, CPM).
+      - name: cost_value
+        description: Reported cost of the install in cost_currency.
+      - name: cost_currency
+        description: Currency code for cost_value.

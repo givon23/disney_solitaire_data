@@ -1,0 +1,44 @@
+version: 2
+
+models:
+  - name: stg_stripe__charges
+    description: >
+      Cleaned Stripe charge records. Filtered to succeeded + paid charges only.
+      Amounts converted from cents to currency units (amount_local).
+      player_id resolved in int_revenue__all_sources via stripe.customer metadata.
+    columns:
+      - name: charge_id
+        tests: [unique, not_null]
+      - name: purchase_date
+        tests: [not_null]
+      - name: amount_local
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+
+  - name: stg_stripe__subscription_items
+    description: >
+      Cleaned Stripe subscription line items (1:1 with stripe.subscription_item).
+      Join with stg_stripe__invoices in int_revenue__all_sources to get
+      amount_paid and stripe_customer_id.
+    columns:
+      - name: subscription_item_id
+        tests: [unique, not_null]
+
+  - name: stg_stripe__invoices
+    description: >
+      Cleaned Stripe invoices. Filtered to paid=true only. Provides amount_paid
+      and the subscription→customer linkage used in int_revenue__all_sources.
+    columns:
+      - name: invoice_id
+        tests: [unique, not_null]
+      - name: invoice_date
+        tests: [not_null]
+      - name: amount_paid_local
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0

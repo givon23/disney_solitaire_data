@@ -4,6 +4,9 @@ config-version: 2
 
 profile: disney_solitaire_data
 
+vars:
+  dataset_prefix: disney_solitaire
+
 model-paths:  ["models"]
 seed-paths:   ["seeds"]
 test-paths:   ["tests"]
@@ -17,19 +20,24 @@ models:
 
     staging:
       +materialized: view
-      +schema: staging
+      +schema: stg
 
     intermediate:
       +materialized: view
-      +schema: intermediate
+      +schema: int
 
     marts:
       +materialized: table
       +schema: marts
+      dims:
+        +materialized: table
       fcts:
         +materialized: incremental
       aggs:
         +materialized: incremental
+      analytics:
+        +materialized: incremental
+        +schema: analytics
 
 seeds:
   disney_solitaire_data:

@@ -1,0 +1,73 @@
+version: 2
+
+exposures:
+
+  - name: looker_dau_mau_stickiness
+    type: dashboard
+    maturity: high
+    description: "DAU, 28-day MAU, and stickiness ratio by platform and country."
+    owner:
+      name: Analytics Team
+      email: analytics@disney.com
+    depends_on:
+      - ref('agg_dau_mau')
+      - ref('dim_players')
+
+  - name: looker_revenue_ltv
+    type: dashboard
+    maturity: high
+    description: "Total revenue by source (IAP vs Stripe), ARPU/ARPPU, and cohort LTV at D7/D14/D30."
+    owner:
+      name: Analytics Team
+      email: analytics@disney.com
+    depends_on:
+      - ref('fct_revenue')
+      - ref('agg_ltv_cohorts')
+      - ref('dim_players')
+
+  - name: looker_retention_churn
+    type: dashboard
+    maturity: high
+    description: "D1/D3/D7/D14/D30 retention and player engagement segments (new/active/at_risk/churned)."
+    owner:
+      name: Analytics Team
+      email: analytics@disney.com
+    depends_on:
+      - ref('agg_cohort_retention')
+      - ref('agg_player_segments')
+      - ref('dim_players')
+
+  - name: looker_ua_roas
+    type: dashboard
+    maturity: high
+    description: "UA performance: installs, CPI, attributed revenue, and ROAS by campaign and channel."
+    owner:
+      name: UA Team
+      email: ua@disney.com
+    depends_on:
+      - ref('agg_ua_performance')
+      - ref('stg_players__installs')
+      - ref('fct_revenue')
+
+  - name: looker_game_health
+    type: dashboard
+    maturity: high
+    description: "Level difficulty, win rate, booster usage, and dropout rate by level and world."
+    owner:
+      name: Game Design Team
+      email: gamedesign@disney.com
+    depends_on:
+      - ref('agg_level_performance')
+      - ref('dim_levels')
+      - ref('dim_worlds')
+
+  - name: looker_feature_engagement
+    type: dashboard
+    maturity: medium
+    description: "Daily feature penetration rate for puzzle, album, and pet features by platform."
+    owner:
+      name: Product Team
+      email: product@disney.com
+    depends_on:
+      - ref('agg_feature_engagement')
+      - ref('dim_players')

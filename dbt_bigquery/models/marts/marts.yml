@@ -1,12 +1,8 @@
 version: 2
 
 models:
-  - name: dim_levels
-    description: "Level reference — world, difficulty, active status."
-    columns:
-      - name: level_id
-        tests: [unique, not_null]
 
+  # ── Dimensions ───────────────────────────────────────────────────────────────
   - name: dim_players
     description: "One row per player. Install date, platform, country, acquisition source."
     columns:
@@ -20,8 +16,27 @@ models:
               arguments:
                 values: [organic, paid, other]
 
+  - name: dim_levels
+    description: "Level reference — world_id, difficulty, active status."
+    columns:
+      - name: level_id
+        tests: [unique, not_null]
+      - name: world_id
+        tests: [not_null]
+
+  - name: dim_worlds
+    description: "World/chapter reference — themed groups of levels."
+    columns:
+      - name: world_id
+        tests: [unique, not_null]
+      - name: world_order
+        tests: [not_null]
+
+  # ── Facts ────────────────────────────────────────────────────────────────────
   - name: fct_level_attempts
-    description: "One row per level_start / level_complete / level_fail event."
+    description: >
+      One row per level attempt (from int_levels__attempts). outcome = complete/fail/in_progress.
+      Partitioned by event_date, clustered by player_id and level_id. 3-day lookback.
     columns:
       - name: event_id
         tests: [not_null]
@@ -29,11 +44,52 @@ models:
         tests: [not_null]
       - name: event_date
         tests: [not_null]
+      - name: outcome
+        tests:
+          - accepted_values:
+              arguments:
+                values: [complete, fail, in_progress]
 
+  - name: fct_sessions
+    description: >
+      One row per session (from int_sessions__summary). Includes duration, level outcomes.
+      Partitioned by session_date, clustered by player_id and platform. 3-day lookback.
+    columns:
+      - name: session_id
+        tests: [not_null]
+      - name: player_id
+        tests: [not_null]
+      - name: session_date
+        tests: [not_null]
+
+  - name: fct_revenue
+    description: >
+      Unified revenue fact — IAP, Stripe charges, Stripe subscriptions.
+      Partitioned by purchase_date, clustered by player_id, revenue_source, country.
+      5-day lookback (payment notifications can arrive 72h late).
+    columns:
+      - name: revenue_id
+        tests: [not_null]
+      - name: purchase_date
+        tests: [not_null]
+      - name: revenue_usd
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: revenue_source
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [iap, stripe_charge, stripe_subscription]
+
+  # ── Aggregates ───────────────────────────────────────────────────────────────
   - name: agg_player_daily_activity
     description: >
-      One row per player per active day. Partitioned by event_date.
-      The foundation for DAU, retention, LTV, and most dashboards.
+      One row per player per active day. Foundation for DAU, retention, and feature KPIs.
+      Partitioned by event_date, clustered by player_id. 3-day lookback.
     columns:
       - name: player_id
         tests: [not_null]
@@ -47,8 +103,8 @@ models:
 
   - name: agg_cohort_retention
     description: >
-      Retention rate by cohort install date and day N (D0/D1/D3/D7/D14/D30).
-      One row per cohort_date × day_n combination.
+      Retention rate by install cohort and day N (D0/D1/D3/D7/D14/D30).
+      Full table refresh. One row per cohort_date × day_n.
     columns:
       - name: cohort_date
         tests: [not_null]
@@ -58,3 +114,98 @@ models:
               arguments:
                 min_value: 0
                 max_value: 1
+
+  - name: agg_dau_mau
+    description: >
+      Daily DAU, 28-day rolling MAU, and stickiness ratio by platform and country.
+      Partitioned by activity_date. 3-day output / 31-day input lookback.
+    columns:
+      - name: activity_date
+        tests: [not_null]
+      - name: stickiness_ratio
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1
+
+  - name: agg_level_performance
+    description: >
+      Level-grain game health metrics: win rate, avg moves, booster usage rate, dropout rate.
+      Full table refresh. One row per level.
+    columns:
+      - name: level_id
+        tests: [unique, not_null]
+      - name: win_rate
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1
+
+  - name: agg_feature_engagement
+    description: >
+      Daily feature penetration for puzzle, album, pet. One row per event_date × feature × platform × country.
+      Partitioned by event_date, clustered by feature and platform. 3-day lookback.
+    columns:
+      - name: event_date
+        tests: [not_null]
+      - name: feature
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [puzzle, album, pet]
+      - name: feature_penetration_rate
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1
+
+  - name: agg_player_segments
+    description: >
+      Current player segmentation snapshot. One row per player.
+      engagement_segment: new/active/at_risk/churned.
+      spend_segment: free/minnow/dolphin/whale.
+      Full table refresh.
+    columns:
+      - name: player_id
+        tests: [unique, not_null]
+      - name: engagement_segment
+        tests:
+          - accepted_values:
+              arguments:
+                values: [new, active, at_risk, churned]
+      - name: spend_segment
+        tests:
+          - accepted_values:
+              arguments:
+                values: [free, minnow, dolphin, whale]
+
+  - name: agg_ltv_cohorts
+    description: >
+      LTV metrics at D7/D14/D30 by install cohort. ARPU, ARPPU, payer counts, conversion rate.
+      Full table refresh. One row per cohort_date.
+    columns:
+      - name: cohort_date
+        tests: [unique, not_null]
+      - name: conversion_rate_d30
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1
+
+  - name: agg_ua_performance
+    description: >
+      Campaign-level UA metrics: installs, cost, attributed revenue, ROAS, CPI.
+      Partitioned by install_date, clustered by media_source, campaign_id, country. 5-day lookback.
+    columns:
+      - name: install_date
+        tests: [not_null]
+      - name: roas_bucket
+        tests:
+          - accepted_values:
+              arguments:
+                values: [profitable, break_even, unprofitable]

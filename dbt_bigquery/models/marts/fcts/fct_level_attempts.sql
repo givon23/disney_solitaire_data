@@ -7,46 +7,68 @@
     )
 }}
 
-with events as (
+with attempts as (
 
     select *
-    from {{ ref('stg_game__events') }}
-    where event_name in ('level_start', 'level_complete', 'level_fail')
+    from {{ ref('int_levels__attempts') }}
 
     {% if is_incremental() %}
-        and event_date >= date_sub(current_date(), interval 3 day)
+        where event_date >= date_sub(current_date(), interval 3 day)
     {% endif %}
 
 ),
 
 levels as (
 
-    select * from {{ ref('dim_levels') }}
+    select
+        level_id,
+        world_id,
+        level_name,
+        world_name,
+        difficulty
+    from {{ ref('dim_levels') }}
+
+),
+
+players as (
+
+    select
+        player_id,
+        install_date,
+        media_source,
+        acquisition_type
+    from {{ ref('dim_players') }}
 
 ),
 
 final as (
 
     select
-        e.event_id,
-        e.player_id,
-        e.session_id,
-        e.event_date,
-        e.event_timestamp,
-        e.level_id,
+        a.event_id,
+        a.player_id,
+        a.session_id,
+        a.event_date,
+        a.started_at                                    as event_timestamp,
+        a.level_id,
+        l.world_id,
         l.level_name,
         l.world_name,
         l.difficulty,
-        e.event_name                                 as attempt_outcome,
-        e.event_name = 'level_complete'              as is_win,
-        e.event_name = 'level_fail'                  as is_fail,
-        e.coins_earned,
-        e.coins_spent,
-        e.platform,
-        e.country
+        a.outcome,
+        a.outcome = 'complete'                          as is_win,
+        a.outcome = 'fail'                              as is_fail,
+        a.stars_earned,
+        a.moves_used,
+        a.time_seconds,
+        a.platform,
+        a.country,
+        p.install_date,
+        p.media_source,
+        p.acquisition_type
 
-    from events e
-    left join levels l on e.level_id = l.level_id
+    from attempts a
+    left join levels  l using (level_id)
+    left join players p using (player_id)
 
 )
 

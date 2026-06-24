@@ -1,0 +1,145 @@
+version: 2
+
+models:
+
+  - name: analytics__player_360
+    description: >
+      One row per player. All lifetime metrics consolidated in one place —
+      acquisition context, activity totals, monetization, and cohort benchmarks.
+      Full table refresh daily. Use for player-level investigation.
+    columns:
+      - name: player_id
+        tests: [unique, not_null]
+      - name: spend_segment
+        tests:
+          - accepted_values:
+              values: [free, minnow, dolphin, whale]
+      - name: engagement_segment
+        tests:
+          - accepted_values:
+              values: [new, active, at_risk, churned]
+      - name: total_revenue_usd
+        tests: [not_null]
+
+  - name: analytics__session_start
+    description: >
+      Session start events enriched with player acquisition context and current
+      spend/engagement segment. One row per session start event.
+    columns:
+      - name: event_id
+        tests: [not_null]
+      - name: player_id
+        tests: [not_null]
+
+  - name: analytics__session_end
+    description: >
+      Session end events with session_length_seconds, enriched with player context.
+    columns:
+      - name: event_id
+        tests: [not_null]
+
+  - name: analytics__level_start
+    description: >
+      Level start events enriched with player context. Paired with
+      analytics__level_complete and analytics__level_fail for funnel analysis.
+    columns:
+      - name: event_id
+        tests: [not_null]
+
+  - name: analytics__level_complete
+    description: >
+      Level completion events with stars_earned, moves_used, time_seconds, enriched
+      with player context. Primary table for win-rate and difficulty analysis.
+    columns:
+      - name: event_id
+        tests: [not_null]
+      - name: spend_segment
+        tests:
+          - accepted_values:
+              values: [free, minnow, dolphin, whale]
+              config:
+                where: spend_segment is not null
+
+  - name: analytics__level_fail
+    description: >
+      Level failure events with fail_reason, moves_used, time_seconds, enriched
+      with player context. Use alongside analytics__level_complete for dropout analysis.
+    columns:
+      - name: event_id
+        tests: [not_null]
+
+  - name: analytics__booster_used
+    description: >
+      Booster usage events with booster_type, level_id, count, enriched with player
+      context. Use to analyse booster demand by level and player segment.
+    columns:
+      - name: event_id
+        tests: [not_null]
+
+  - name: analytics__currency_spent
+    description: >
+      In-game currency spend events with currency_type, amount, balance_after, context.
+      Enriched with player context.
+    columns:
+      - name: event_id
+        tests: [not_null]
+
+  - name: analytics__currency_earned
+    description: >
+      In-game currency earn events with currency_type, amount, balance_after,
+      earned_source. Enriched with player context.
+    columns:
+      - name: event_id
+        tests: [not_null]
+
+  - name: analytics__puzzle_start
+    description: >
+      Puzzle start events with puzzle_id, puzzle_type, enriched with player context.
+    columns:
+      - name: event_id
+        tests: [not_null]
+
+  - name: analytics__puzzle_end
+    description: >
+      Puzzle completion/failure events with puzzle_id, outcome, reward_type,
+      reward_amount. Enriched with player context.
+    columns:
+      - name: event_id
+        tests: [not_null]
+
+  - name: analytics__album_card_collected
+    description: >
+      Album card collection events with album_id, card_id, completion_pct.
+      Enriched with player context.
+    columns:
+      - name: event_id
+        tests: [not_null]
+
+  - name: analytics__album_completed
+    description: >
+      Album completion events with album_id, album_name. Enriched with player context.
+    columns:
+      - name: event_id
+        tests: [not_null]
+
+  - name: analytics__pet_fed
+    description: >
+      Pet feeding events with pet_id, item_used. Enriched with player context.
+    columns:
+      - name: event_id
+        tests: [not_null]
+
+  - name: analytics__pet_leveled_up
+    description: >
+      Pet level-up events with pet_id, pet_level. Enriched with player context.
+    columns:
+      - name: event_id
+        tests: [not_null]
+
+  - name: analytics__ad_watched
+    description: >
+      Rewarded ad watch events with placement, reward_type, reward_amount.
+      Enriched with player context. Use for ad monetisation and reward analysis.
+    columns:
+      - name: event_id
+        tests: [not_null]

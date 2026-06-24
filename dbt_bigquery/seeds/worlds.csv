@@ -1,0 +1,4 @@
+world_id,world_name,world_order,theme,is_active,release_date
+1,Forest,1,enchanted_forest,true,2023-01-01
+2,Castle,2,royal_castle,true,2023-01-01
+3,Ocean,3,deep_sea,true,2023-03-15

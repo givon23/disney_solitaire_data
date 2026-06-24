@@ -3,10 +3,40 @@ version: 2
 models:
   - name: int_players__attributes
     description: >
-      Player attributes from installs joined with first-event date.
-      Input to dim_players.
+      Player attributes: install data from AppsFlyer joined with first session date.
+      Derives acquisition_type (organic/paid/other). Input to dim_players.
 
   - name: int_sessions__summary
     description: >
-      Events rolled up to session grain.
-      Input to agg_player_daily_activity.
+      One row per session. Pairs session_start with session_end (left join, so
+      unmatched starts with no end event are retained with null duration).
+      Includes level outcome counts from int_levels__attempts.
+      Input to fct_sessions and agg_player_daily_activity.
+
+  - name: int_levels__attempts
+    description: >
+      One row per level attempt. Pairs level_start with its outcome
+      (level_complete or level_fail). outcome = 'in_progress' when no matching
+      end event has arrived yet. Input to fct_level_attempts.
+
+  - name: int_revenue__all_sources
+    description: >
+      Canonical union of all revenue streams: IAP receipts, Stripe charges, and
+      Stripe subscription invoices. player_id for Stripe is resolved via
+      stripe.customer.metadata.player_id. All amounts in the native currency
+      of the transaction (revenue_usd is exact for IAP; approximate for Stripe
+      when no FX conversion is applied). Input to fct_revenue.
+    columns:
+      - name: revenue_source
+        tests:
+          - accepted_values:
+              arguments:
+                values: [iap, stripe_charge, stripe_subscription]
+      - name: purchase_date
+        tests: [not_null]
+      - name: revenue_usd
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0

@@ -1,0 +1,58 @@
+version: 2
+
+models:
+  - name: stg_support__zendesk_tickets
+    description: >
+      Cleaned Zendesk support tickets sourced from `zendesk_tickets_raw`.
+      One row per ticket. requester_external_id is surfaced as player_id to
+      enable joins with player-level models. Rows with null ticket_id are filtered out.
+    columns:
+      - name: ticket_id
+        description: Unique Zendesk ticket identifier.
+        tests: [unique, not_null]
+      - name: player_id
+        description: Internal player identifier, mapped from Zendesk's requester_external_id.
+      - name: requester_email_domain
+        description: Email domain of the requester (e.g. gmail.com). PII-safe proxy for the full email.
+      - name: created_at
+        description: Timestamp when the ticket was created.
+        tests: [not_null]
+      - name: updated_at
+        description: Timestamp of the most recent update to the ticket.
+      - name: closed_at
+        description: Timestamp when the ticket was closed. Null if still open.
+      - name: status
+        description: "Current ticket status, lowercased. One of: new, open, pending, hold, solved, closed."
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - new
+                  - open
+                  - pending
+                  - hold
+                  - solved
+                  - closed
+      - name: priority
+        description: Ticket priority, lowercased (low, normal, high, urgent).
+      - name: ticket_type
+        description: Ticket classification, lowercased (question, incident, problem, task).
+      - name: channel
+        description: Channel through which the ticket was submitted, lowercased (e.g. email, web, api).
+      - name: subject
+        description: Subject line of the support request.
+      - name: description_preview
+        description: Truncated preview of the ticket body (first ~255 characters).
+      - name: tags
+        description: Space-separated list of tags applied to the ticket. Null if no tags.
+      - name: group_name
+        description: Zendesk agent group assigned to the ticket.
+      - name: assignee_name
+        description: Name of the agent currently assigned to the ticket.
+      - name: satisfaction_rating
+        description: Customer satisfaction response, lowercased (good, bad, offered, unoffered).
+      - name: first_reply_time_minutes
+        description: Minutes from ticket creation to the first agent reply.
+      - name: full_resolution_time_minutes
+        description: Minutes from ticket creation to final resolution.

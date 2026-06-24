@@ -1,0 +1,51 @@
+version: 2
+
+models:
+  - name: stg_purchases__iap_receipts
+    description: >
+      Cleaned in-app purchase receipts sourced from `iap_receipts_raw`.
+      One row per validated receipt from both iOS and Android stores.
+      Rows with null receipt_id or player_id are filtered out.
+    columns:
+      - name: receipt_id
+        description: Unique identifier for the receipt record.
+        tests: [unique, not_null]
+      - name: player_id
+        description: Player who made the purchase.
+        tests: [not_null]
+      - name: transaction_id
+        description: Store-issued transaction identifier.
+      - name: original_transaction_id
+        description: For renewals and restores, the transaction_id of the original purchase.
+      - name: purchase_timestamp
+        description: Exact timestamp of the purchase.
+      - name: purchase_date
+        description: Calendar date of the purchase.
+        tests: [not_null]
+      - name: product_id
+        description: Store product identifier (SKU) for the purchased item.
+      - name: product_name
+        description: Human-readable name of the purchased product.
+      - name: price_usd
+        description: Purchase price in USD.
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: price_local
+        description: Purchase price in the player's local currency.
+      - name: currency
+        description: ISO 4217 currency code for price_local, uppercased.
+      - name: platform
+        description: Store platform, lowercased (ios, android).
+      - name: country
+        description: Two-letter country code of the purchase, uppercased.
+      - name: environment
+        description: Store environment, lowercased (production, sandbox).
+      - name: is_subscription
+        description: True if the purchase is a subscription product.
+      - name: subscription_period
+        description: Billing period for subscription products (e.g. monthly, yearly). Null for one-time purchases.
+      - name: store_receipt_status
+        description: Numeric validation status returned by the store (0 = valid for Apple).

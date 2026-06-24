@@ -1,0 +1,208 @@
+version: 2
+
+models:
+  # ── Session events ──────────────────────────────────────────────────────────
+  - name: stg_game__events__session_start
+    description: "Cleaned session_start events. One row per deduped Mixpanel event."
+    columns:
+      - name: event_id
+        tests: [unique, not_null]
+      - name: player_id
+        tests: [not_null]
+      - name: event_date
+        tests: [not_null]
+
+  - name: stg_game__events__session_end
+    description: "Cleaned session_end events with session_length_seconds."
+    columns:
+      - name: event_id
+        tests: [unique, not_null]
+      - name: player_id
+        tests: [not_null]
+      - name: event_date
+        tests: [not_null]
+
+  # ── Level events ────────────────────────────────────────────────────────────
+  - name: stg_game__events__level_start
+    description: "Cleaned level_start events."
+    columns:
+      - name: event_id
+        tests: [unique, not_null]
+      - name: player_id
+        tests: [not_null]
+      - name: event_date
+        tests: [not_null]
+      - name: level_id
+        tests: [not_null]
+
+  - name: stg_game__events__level_complete
+    description: "Cleaned level_complete events with stars_earned, moves_used, time_seconds."
+    columns:
+      - name: event_id
+        tests: [unique, not_null]
+      - name: player_id
+        tests: [not_null]
+      - name: event_date
+        tests: [not_null]
+      - name: level_id
+        tests: [not_null]
+      - name: stars_earned
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+                max_value: 3
+
+  - name: stg_game__events__level_fail
+    description: "Cleaned level_fail events with moves_used, time_seconds, fail_reason."
+    columns:
+      - name: event_id
+        tests: [unique, not_null]
+      - name: player_id
+        tests: [not_null]
+      - name: event_date
+        tests: [not_null]
+      - name: level_id
+        tests: [not_null]
+
+  # ── Resource events ─────────────────────────────────────────────────────────
+  - name: stg_game__events__booster_used
+    description: "Cleaned booster_used events with booster_type, level_id, count."
+    columns:
+      - name: event_id
+        tests: [unique, not_null]
+      - name: player_id
+        tests: [not_null]
+      - name: event_date
+        tests: [not_null]
+      - name: booster_type
+        tests: [not_null]
+
+  - name: stg_game__events__currency_spent
+    description: "Cleaned currency_spent events. currency_type = coin or gem."
+    columns:
+      - name: event_id
+        tests: [unique, not_null]
+      - name: player_id
+        tests: [not_null]
+      - name: event_date
+        tests: [not_null]
+      - name: currency_type
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [coin, gem]
+      - name: amount
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+
+  - name: stg_game__events__currency_earned
+    description: "Cleaned currency_earned events. currency_type = coin or gem."
+    columns:
+      - name: event_id
+        tests: [unique, not_null]
+      - name: player_id
+        tests: [not_null]
+      - name: event_date
+        tests: [not_null]
+      - name: currency_type
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [coin, gem]
+      - name: amount
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+
+  # ── Puzzle events ───────────────────────────────────────────────────────────
+  - name: stg_game__events__puzzle_start
+    description: "Cleaned puzzle_start events."
+    columns:
+      - name: event_id
+        tests: [unique, not_null]
+      - name: player_id
+        tests: [not_null]
+      - name: event_date
+        tests: [not_null]
+
+  - name: stg_game__events__puzzle_end
+    description: "Cleaned puzzle_end events with outcome (win/fail) and reward."
+    columns:
+      - name: event_id
+        tests: [unique, not_null]
+      - name: player_id
+        tests: [not_null]
+      - name: event_date
+        tests: [not_null]
+      - name: outcome
+        tests:
+          - accepted_values:
+              arguments:
+                values: [win, fail]
+
+  # ── Album events ─────────────────────────────────────────────────────────────
+  - name: stg_game__events__album_card_collected
+    description: "Cleaned album_card_collected events with album_id, card_id, completion_pct."
+    columns:
+      - name: event_id
+        tests: [unique, not_null]
+      - name: player_id
+        tests: [not_null]
+      - name: event_date
+        tests: [not_null]
+      - name: completion_pct
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1
+
+  - name: stg_game__events__album_completed
+    description: "Cleaned album_completed events. Fired when all cards in an album are collected."
+    columns:
+      - name: event_id
+        tests: [unique, not_null]
+      - name: player_id
+        tests: [not_null]
+      - name: event_date
+        tests: [not_null]
+
+  # ── Pet events ───────────────────────────────────────────────────────────────
+  - name: stg_game__events__pet_fed
+    description: "Cleaned pet_fed events with pet_id and item_used."
+    columns:
+      - name: event_id
+        tests: [unique, not_null]
+      - name: player_id
+        tests: [not_null]
+      - name: event_date
+        tests: [not_null]
+
+  - name: stg_game__events__pet_leveled_up
+    description: "Cleaned pet_leveled_up events with pet_id and new pet_level."
+    columns:
+      - name: event_id
+        tests: [unique, not_null]
+      - name: player_id
+        tests: [not_null]
+      - name: event_date
+        tests: [not_null]
+
+  # ── Ad events ────────────────────────────────────────────────────────────────
+  - name: stg_game__events__ad_watched
+    description: "Cleaned ad_watched events. Fired on rewarded video ad completion."
+    columns:
+      - name: event_id
+        tests: [unique, not_null]
+      - name: player_id
+        tests: [not_null]
+      - name: event_date
+        tests: [not_null]

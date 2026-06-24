@@ -1,9 +1,9 @@
-level_id,level_name,world_name,level_number,difficulty,is_active
-1,Forest Dawn,Forest,1,easy,true
-2,Forest Path,Forest,2,easy,true
-3,Forest Depths,Forest,3,medium,true
-4,Castle Gates,Castle,1,medium,true
-5,Castle Hall,Castle,2,medium,true
-6,Castle Keep,Castle,3,hard,true
-7,Ocean Shore,Ocean,1,easy,true
-8,Ocean Depths,Ocean,2,hard,true
+level_id,world_id,level_name,world_name,level_number,difficulty,is_active
+1,1,Forest Dawn,Forest,1,easy,true
+2,1,Forest Path,Forest,2,easy,true
+3,1,Forest Depths,Forest,3,medium,true
+4,2,Castle Gates,Castle,1,medium,true
+5,2,Castle Hall,Castle,2,medium,true
+6,2,Castle Keep,Castle,3,hard,true
+7,3,Ocean Shore,Ocean,1,easy,true
+8,3,Ocean Depths,Ocean,2,hard,true

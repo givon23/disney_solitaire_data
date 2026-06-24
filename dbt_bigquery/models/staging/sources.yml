@@ -1,34 +1,119 @@
 version: 2
 
 sources:
+
+  # ── Raw non-Mixpanel sources ────────────────────────────────────────────────
   - name: raw
-    database: your-gcp-project-id
-    schema: raw
-    description: "Raw data as landed by ingestion pipelines"
+    database: project-598c4e4e-6a54-4025-b48
+    schema: disney_solitaire_raw
+    description: "Raw data as landed by ingestion pipelines (AppsFlyer, IAP, App Store, Zendesk)"
 
     tables:
-      - name: game_events
-        description: "Raw game telemetry events"
-        config:
-          loaded_at_field: event_timestamp
-          freshness:
-            warn_after:  {count: 12, period: hour}
-            error_after: {count: 24, period: hour}
-
-      - name: appsflyer_installs
+      - name: appflyer_installs_raw
         description: "Raw AppsFlyer install and attribution data"
 
-      - name: iap_receipts
+      - name: iap_receipts_raw
         description: "In-app purchase receipts (iOS + Android)"
 
-      - name: iron_source_reports
-        description: "ironSource / Unity LevelPlay ad revenue reports"
+      - name: appstore_sales_raw
+        description: "Apple App Store Connect daily aggregate sales reports"
 
-      - name: app_store_sales
-        description: "Apple App Store Connect daily sales"
-
-      - name: ab_assignments
-        description: "A/B test experiment assignments"
-
-      - name: zendesk_tickets
+      - name: zendesk_tickets_raw
         description: "Customer support tickets"
+
+  # ── Mixpanel events — one table per event type via Fivetran ─────────────────
+  - name: mixpanel
+    database: project-598c4e4e-6a54-4025-b48
+    schema: mixpanel
+    description: >
+      Mixpanel event export via Fivetran. Each table is a single event type.
+      All tables share base columns: insert_id, distinct_id, time, session_id,
+      platform, country, app_version, device_model, ab_group. Additional
+      columns are event-specific properties.
+
+    tables:
+      # Session events
+      - name: session_start
+        description: "Fired when a player opens the game and begins a session"
+        config:
+          loaded_at_field: time
+          freshness:
+            warn_after:  {count: 3, period: hour}
+            error_after: {count: 7, period: hour}
+
+      - name: session_end
+        description: "Fired when a session concludes (app background or explicit close)"
+
+      # Level events
+      - name: level_start
+        description: "Fired when a player taps Play on a level"
+
+      - name: level_complete
+        description: "Fired when a player wins a level"
+
+      - name: level_fail
+        description: "Fired when a player fails a level (out of moves or time)"
+
+      # Resource events
+      - name: booster_used
+        description: "Fired when a player activates a booster during a level"
+
+      - name: currency_spent
+        description: "Fired on any coin or gem deduction (booster purchase, extra moves, lives)"
+
+      - name: currency_earned
+        description: "Fired on any coin or gem grant (level reward, album reward, ad reward)"
+
+      # Puzzle events
+      - name: puzzle_start
+        description: "Fired when a player begins a puzzle mini-game"
+
+      - name: puzzle_end
+        description: "Fired when a puzzle concludes (win or fail)"
+
+      # Album events
+      - name: album_card_collected
+        description: "Fired when a player earns a Disney collectible card"
+
+      - name: album_completed
+        description: "Fired when a player fills all slots in an album"
+
+      # Pet events
+      - name: pet_fed
+        description: "Fired when a player feeds their pet"
+
+      - name: pet_leveled_up
+        description: "Fired when a pet advances to a new level"
+
+      # Ad events
+      - name: ad_watched
+        description: "Fired when a player completes a rewarded video ad"
+
+  # ── Stripe — web payments and subscriptions via Fivetran ────────────────────
+  - name: stripe
+    database: project-598c4e4e-6a54-4025-b48
+    schema: stripe
+    description: "Stripe web payment and subscription data loaded via Fivetran"
+
+    tables:
+      - name: charge
+        description: "Stripe Charge objects — one row per payment attempt"
+        config:
+          loaded_at_field: _fivetran_synced
+          freshness:
+            warn_after:  {count: 6, period: hour}
+            error_after: {count: 12, period: hour}
+
+      - name: customer
+        description: "Stripe Customer objects. metadata.player_id links to dim_players."
+
+      - name: subscription_item
+        description: "Individual subscription line items within a Stripe subscription"
+        config:
+          loaded_at_field: _fivetran_synced
+          freshness:
+            warn_after:  {count: 6, period: hour}
+            error_after: {count: 12, period: hour}
+
+      - name: invoice
+        description: "Stripe Invoice objects — links subscriptions to charges"
